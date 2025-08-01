@@ -10,15 +10,20 @@ def main(page: ft.Page):
 
     def load_task():
         task_list.controls.clear()
-        for task_id, task_text, completed, created_at in main_db.get_tasks(filter_type):
-            task_list.controls.append(create_task_row(task_id, task_text, completed, created_at))
+        for task_id, task_text, completed, in_progress, created_at in main_db.get_tasks(filter_type):
+            task_list.controls.append(create_task_row(task_id, task_text, completed, in_progress, created_at))
         page.update()
 
-    def create_task_row(task_id, task_text, completed, created_at):
+    def create_task_row(task_id, task_text, completed, in_progress, created_at):
         task_field = ft.TextField(value=task_text, read_only=True)
         task_checkbox = ft.Checkbox(
             value=bool(completed),
-            on_change=lambda e: toggle_task(task_id, e.control.value)
+            on_change=lambda e: toggle_completed(task_id, e.control.value)
+        )
+        in_progress_checkbox = ft.Checkbox(
+            value=bool(in_progress),
+            label="В работе",
+            on_change=lambda e: toggle_in_progress(task_id, e.control.value)
         )
         created_text = ft.Text(f"Создано: {created_at}", size=12, color=ft.Colors.GREY)
 
@@ -34,6 +39,7 @@ def main(page: ft.Page):
             ft.Row([
                 task_checkbox,
                 task_field,
+                in_progress_checkbox,
                 ft.IconButton(ft.Icons.EDIT, on_click=enable_edit, tooltip='Редактировать', icon_color=ft.Colors.ORANGE),
                 ft.IconButton(ft.Icons.SAVE_ALT_ROUNDED, tooltip='Сохранить', on_click=save_task, icon_color=ft.Colors.GREEN),
                 ft.IconButton(ft.Icons.DELETE, tooltip='Удалить', on_click=lambda e: delete_task(task_id), icon_color=ft.Colors.RED),
@@ -45,12 +51,16 @@ def main(page: ft.Page):
         if task_input.value.strip():
             task = task_input.value.strip()
             task_id = main_db.add_task(task)
-            task_list.controls.append(create_task_row(task_id, task, None, "только что"))
+            task_list.controls.append(create_task_row(task_id, task, None, None, "только что"))
             task_input.value = ""
             page.update()
 
-    def toggle_task(task_id, is_completed):
+    def toggle_completed(task_id, is_completed):
         main_db.update_task(task_id, completed=int(is_completed))
+        load_task()
+
+    def toggle_in_progress(task_id, in_progress_value):
+        main_db.update_task(task_id, in_progress=int(in_progress_value))
         load_task()
 
     def set_filter(filter_value):
@@ -62,6 +72,10 @@ def main(page: ft.Page):
         main_db.delete_task(task_id)
         load_task()
 
+    def clear_completed_tasks(e):
+        main_db.delete_completed_tasks()
+        load_task()
+
     task_input = ft.TextField(label="Введите задачу")
     add_button = ft.ElevatedButton("Добавить", on_click=add_task)
 
@@ -70,6 +84,8 @@ def main(page: ft.Page):
             ft.ElevatedButton("Все", on_click=lambda e: set_filter('all')),
             ft.ElevatedButton("Выполненные", on_click=lambda e: set_filter('completed')),
             ft.ElevatedButton("Не выполненные", on_click=lambda e: set_filter('uncompleted')),
+            ft.ElevatedButton("В работе", on_click=lambda e: set_filter('in_progress')),
+            ft.ElevatedButton("Очистить выполненные", on_click=clear_completed_tasks, bgcolor=ft.Colors.RED, color=ft.Colors.WHITE),
         ],
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN
     )

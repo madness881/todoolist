@@ -19,6 +19,8 @@ def get_tasks(filter_type='all'):
         cursor.execute(queries.SELECT_TASKS_completed)
     elif filter_type == 'uncompleted':
         cursor.execute(queries.SELECT_TASKS_uncompleted)
+    elif filter_type == 'in_progress':
+        cursor.execute(queries.SELECT_TASKS_in_progress)
     else:
         cursor.execute(queries.SELECT_TASKS)
 
@@ -36,7 +38,7 @@ def add_task(task):
     conn.close()
     return task_id
 
-def update_task(task_id, new_task=None, completed=None):
+def update_task(task_id, new_task=None, completed=None, in_progress=None):
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
@@ -46,6 +48,9 @@ def update_task(task_id, new_task=None, completed=None):
     if completed is not None:
         cursor.execute("UPDATE tasks SET completed = ? WHERE id = ?", (completed, task_id))
 
+    if in_progress is not None:
+        cursor.execute("UPDATE tasks SET in_progress = ? WHERE id = ?", (in_progress, task_id))
+
     conn.commit()
     conn.close()
 
@@ -53,5 +58,12 @@ def delete_task(task_id):
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     cursor.execute(queries.DELETE_TASK, (task_id,))
+    conn.commit()
+    conn.close()
+
+def delete_completed_tasks():
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute(queries.DELETE_TASKS_completed)
     conn.commit()
     conn.close()
